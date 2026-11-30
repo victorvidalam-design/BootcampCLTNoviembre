@@ -5,5 +5,4 @@
     <Project Path="src/BootcampCLTNoviembre.Domain/BootcampCLTNoviembre.Domain.csproj" />
     <Project Path="src/BootcampCLTNoviembre.Infrastructure/BootcampCLTNoviembre.Infrastructure.csproj" />
   </Folder>
-  <Project Path="BootcampCLTNoviembre/BootcampCLTNoviembre.csproj" />
 </Solution>
