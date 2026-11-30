@@ -1,4 +1,6 @@
+using BootcampCLTNoviembre.Application.Abstractions.Behaviors;
 using BootcampCLTNoviembre.Application.Abstractions.Messaging;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BootcampCLTNoviembre.Application;
@@ -20,6 +22,12 @@ public static class DependencyInjection
                 services.AddScoped(handlerInterface, type);
             }
         }
+
+        // Behaviors: el primero registrado es el de más afuera (Logging envuelve a Validation)
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+        services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         return services;
     }
