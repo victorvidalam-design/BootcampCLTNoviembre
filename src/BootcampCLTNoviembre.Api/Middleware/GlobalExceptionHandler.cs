@@ -22,6 +22,12 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 detail: domain.Message,
                 statusCode: StatusCodes.Status400BadRequest,
                 title: "Regla de negocio no cumplida"),
+
+            BadHttpRequestException badRequest => Results.Problem(
+                detail: "El cuerpo de la petición no es válido. Revise que el JSON esté bien formado y que los tipos de datos sean correctos.",
+                statusCode: badRequest.StatusCode,
+                title: "Petición inválida"),
+
             DbException or RetryLimitExceededException => Results.Problem(
                 detail: "No se pudo conectar con la base de datos. Intente más tarde.",
                 statusCode: StatusCodes.Status503ServiceUnavailable,
@@ -33,7 +39,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 title: "Error interno")
         };
 
-        if (exception is not (ValidationException or DomainException))
+        if (exception is not (ValidationException or DomainException or BadHttpRequestException))
             logger.LogError(exception, "Error no controlado: {Message}", exception.Message);
 
         await result.ExecuteAsync(httpContext);
