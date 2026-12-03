@@ -1,0 +1,35 @@
+# Valores por defecto del chart. Cualquiera se puede cambiar con --set al instalar.
+
+replicaCount: 1
+
+image:
+  repository: bootcamp-clt-api
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+config:
+  environment: Development
+  # Stock mínimo para POST, PUT y PATCH. Llega a la API como Products__MinimumStock.
+  minimumStock: 5
+
+# Conexión a PostgreSQL (corre en la PC, fuera de minikube). Solo para desarrollo.
+database:
+  host: host.minikube.internal
+  port: 5432
+  name: bootcamp_db
+  user: bootcamp_user
+  password: bootcamp123
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

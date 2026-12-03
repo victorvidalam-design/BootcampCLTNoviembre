@@ -1,6 +1,7 @@
 using BootcampCLTNoviembre.Api.Middleware;
 using BootcampCLTNoviembre.Api.Products;
 using BootcampCLTNoviembre.Application;
+using BootcampCLTNoviembre.Application.Products;
 using BootcampCLTNoviembre.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -10,6 +11,9 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.Configure<ProductSettings>(
+    builder.Configuration.GetSection(ProductSettings.SectionName));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bootcamp-api
+description: API de productos del Bootcamp CLT (Clean Architecture + CQRS)
+type: application
+version: 0.1.0
+appVersion: "1.0"

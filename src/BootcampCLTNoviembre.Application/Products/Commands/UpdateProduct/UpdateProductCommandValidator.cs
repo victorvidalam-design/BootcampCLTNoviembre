@@ -1,11 +1,14 @@
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace BootcampCLTNoviembre.Application.Products.Commands.UpdateProduct;
 
 internal sealed class UpdateProductCommandValidator : AbstractValidator<UpdateProductCommand>
 {
-    public UpdateProductCommandValidator()
+    public UpdateProductCommandValidator(IOptions<ProductSettings> options)
     {
+        var minimumStock = options.Value.MinimumStock;
+
         RuleFor(x => x.Id)
             .GreaterThan(0).WithMessage("El id debe ser mayor a 0.");
 
@@ -20,6 +23,7 @@ internal sealed class UpdateProductCommandValidator : AbstractValidator<UpdatePr
             .GreaterThanOrEqualTo(0).WithMessage("El precio no puede ser negativo.");
 
         RuleFor(x => x.Stock)
-            .GreaterThanOrEqualTo(0).WithMessage("El stock no puede ser negativo.");
+            .GreaterThanOrEqualTo(minimumStock)
+            .WithMessage($"El stock no puede ser menor al mínimo de {minimumStock}.");
     }
 }
