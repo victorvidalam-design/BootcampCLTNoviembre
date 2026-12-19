@@ -4,7 +4,7 @@ replicaCount: 1
 
 image:
   repository: bootcamp-clt-api
-  tag: "1.0"
+  tag: "1.1"
   pullPolicy: IfNotPresent
 
 containerPort: 8080
@@ -17,6 +17,18 @@ config:
   environment: Development
   # Stock mínimo para POST, PUT y PATCH. Llega a la API como Products__MinimumStock.
   minimumStock: 5
+
+# Seq: recibe y muestra los logs de la API.
+seq:
+  enabled: true
+  image: datalust/seq:2025.2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 # Conexión a PostgreSQL (corre en la PC, fuera de minikube). Solo para desarrollo.
 database:

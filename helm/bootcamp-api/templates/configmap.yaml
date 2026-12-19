@@ -8,3 +8,6 @@ data:
   ASPNETCORE_ENVIRONMENT: {{ .Values.config.environment | quote }}
   ASPNETCORE_HTTP_PORTS: {{ .Values.containerPort | quote }}
   Products__MinimumStock: {{ .Values.config.minimumStock | quote }}
+  {{- if .Values.seq.enabled }}
+  Seq__ServerUrl: "http://{{ .Release.Name }}-seq"
+  {{- end }}
