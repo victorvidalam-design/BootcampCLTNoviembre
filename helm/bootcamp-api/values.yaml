@@ -4,7 +4,7 @@ replicaCount: 1
 
 image:
   repository: bootcamp-clt-api
-  tag: "1.1"
+  tag: "1.2"
   pullPolicy: IfNotPresent
 
 containerPort: 8080
@@ -36,7 +36,8 @@ database:
   port: 5432
   name: bootcamp_db
   user: bootcamp_user
-  password: bootcamp123
+  # Se pasa al desplegar con --set database.password=...
+  password: ""
 
 resources:
   requests:

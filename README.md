@@ -30,7 +30,7 @@ El nombre es obligatorio y no se puede repetir, el precio no puede ser negativo 
 
 ## Correr local
 
-Se necesita el SDK de .NET 10 y PostgreSQL 17. Primero crear la base:
+Se necesita el SDK de .NET 10 y PostgreSQL 17. Primero crear la base. El primer script pide una clave nueva para `bootcamp_user`:
 
 ```
 psql -h localhost -U postgres -f database/01_create_database.sql
@@ -38,7 +38,13 @@ psql -h localhost -U bootcamp_user -d bootcamp_db -f database/02_create_tables.s
 psql -h localhost -U bootcamp_user -d bootcamp_db -f database/03_seed.sql
 ```
 
-La contraseña de `bootcamp_user` está en el primer script. Después:
+Guardar la conexión con esa misma clave. Se hace una sola vez y queda fuera del repo:
+
+```
+dotnet user-secrets set "ConnectionStrings:BootcampDb" "Host=localhost;Port=5432;Database=bootcamp_db;Username=bootcamp_user;Password=<contraseña>" --project src/BootcampCLTNoviembre.Api
+```
+
+Después:
 
 ```
 dotnet run --project src/BootcampCLTNoviembre.Api
@@ -49,8 +55,8 @@ y entrar a http://localhost:5081/scalar
 ## Docker
 
 ```
-docker build -t bootcamp-clt-api:1.1 .
-docker run --rm -p 8081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e "ConnectionStrings__BootcampDb=Host=host.docker.internal;Port=5432;Database=bootcamp_db;Username=bootcamp_user;Password=<contraseña>" bootcamp-clt-api:1.1
+docker build -t bootcamp-clt-api:1.2 .
+docker run --rm -p 8081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e "ConnectionStrings__BootcampDb=Host=host.docker.internal;Port=5432;Database=bootcamp_db;Username=bootcamp_user;Password=<contraseña>" bootcamp-clt-api:1.2
 ```
 
 Queda en http://localhost:8081/scalar. Uso el 8081 porque en mi PC el 8080 ya está ocupado.
@@ -61,8 +67,8 @@ La base sigue corriendo en la PC, en minikube van la API y Seq. Con la imagen ya
 
 ```
 minikube start --driver=docker
-minikube image load bootcamp-clt-api:1.1
-helm upgrade --install bootcamp-api helm/bootcamp-api -n bootcamp --create-namespace --wait
+minikube image load bootcamp-clt-api:1.2
+helm upgrade --install bootcamp-api helm/bootcamp-api -n bootcamp --create-namespace --wait --set database.password=<contraseña>
 ```
 
 Para entrar, un port-forward en cada terminal:
@@ -78,11 +84,11 @@ kubectl port-forward svc/bootcamp-api-seq 8083:80 -n bootcamp
 ### Cambiar el stock mínimo
 
 ```
-helm upgrade bootcamp-api helm/bootcamp-api -n bootcamp --set config.minimumStock=10
+helm upgrade bootcamp-api helm/bootcamp-api -n bootcamp --reset-then-reuse-values --set config.minimumStock=10
 kubectl rollout restart deployment bootcamp-api -n bootcamp
 ```
 
-El reinicio corta el port-forward de la API, hay que volver a abrirlo.
+`--reset-then-reuse-values` mantiene la contraseña que ya se había pasado. El reinicio corta el port-forward de la API, hay que volver a abrirlo.
 
 ## Logs
 
