@@ -1,0 +1,112 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # CI: restaura, compila y revisa el chart de Helm.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore BootcampCLTNoviembre.slnx
+
+      - name: Build
+        run: dotnet build BootcampCLTNoviembre.slnx -c Release --no-restore
+
+      - name: Revisar el chart de Helm
+        run: helm lint helm/bootcamp-api
+
+  # CD simulado: despliega en un minikube temporal y prueba la API.
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Contraseña de la base temporal: cambia en cada ejecución.
+      DB_PASSWORD: ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Crear la imagen Docker
+        run: docker build -t bootcamp-clt-api:${{ github.sha }} .
+
+      - name: Prender PostgreSQL
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=bootcamp_user \
+            -e POSTGRES_PASSWORD="$DB_PASSWORD" \
+            -e POSTGRES_DB=bootcamp_db \
+            -v "$PWD/database/02_create_tables.sql:/docker-entrypoint-initdb.d/02.sql:ro" \
+            -v "$PWD/database/03_seed.sql:/docker-entrypoint-initdb.d/03.sql:ro" \
+            postgres:17
+
+      - name: Prender minikube y cargar la imagen
+        run: |
+          minikube start --driver=docker
+          minikube image load bootcamp-clt-api:${{ github.sha }}
+
+      - name: Desplegar con Helm
+        run: |
+          helm upgrade --install bootcamp-api helm/bootcamp-api \
+            --namespace bootcamp --create-namespace \
+            --set-string image.tag=${{ github.sha }} \
+            --set-string database.password="$DB_PASSWORD" \
+            --wait --timeout 5m
+
+      - name: Probar la API y los logs
+        run: |
+          kubectl port-forward svc/bootcamp-api 18080:80 -n bootcamp > /dev/null &
+          kubectl port-forward svc/bootcamp-api-seq 18081:80 -n bootcamp > /dev/null &
+          trap 'kill $(jobs -p)' EXIT
+
+          api=http://localhost:18080/v1/api/products
+          seq=http://localhost:18081/api/events
+          id=$((RANDOM + 100000))
+
+          probar() {
+            esperado=$1; shift
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+              --retry 10 --retry-delay 1 --retry-connrefused "$@")
+            echo "esperado $esperado, recibido $codigo"
+            [ "$codigo" = "$esperado" ]
+          }
+
+          echo "Lista de productos";   probar 200 "$api"
+          echo "Producto inexistente"; probar 404 "$api/$id"
+          echo "Stock bajo el minimo"; probar 400 -X POST -H 'Content-Type: application/json' \
+            -d '{"name":"Prueba CI","price":1000,"stock":1}' "$api"
+
+          echo "Log de la API en Seq"
+          for intento in {1..30}; do
+            if curl -s -G "$seq" --data-urlencode "filter=RequestPath = '/v1/api/products/$id'" | grep -q '"Id"'; then
+              echo "encontrado"; exit 0
+            fi
+            sleep 1
+          done
+          echo "el log no llego a Seq"; exit 1
+
+      - name: Mostrar diagnóstico si falla
+        if: failure()
+        run: |
+          kubectl get pods -n bootcamp
+          kubectl logs deploy/bootcamp-api -n bootcamp --tail=50 || true
+          docker logs postgres --tail 30 || true
